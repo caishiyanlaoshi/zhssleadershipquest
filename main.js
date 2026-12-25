@@ -10,6 +10,8 @@ import { originals } from './originals.js';
 
 const app = $('#app'), EMO = { wave: 'Wave', cheer: 'Cheer', five: 'High-five', smile: 'Smile', heart: 'Heart', clap: 'Clap' };
 const STICKY = ['#fbe08c', '#f8bccb', '#b9e2d2', '#c9d6f7', '#fbc8a3'];
+/** Phones and other small screens: the village comes first and the activity sits in a bar at the bottom. */
+const small = matchMedia('(max-width: 760px), (max-height: 500px)');
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const qs = new URLSearchParams(location.search);
 
@@ -67,7 +69,7 @@ function setup(code, problem = '') {
     save('zlq-name', n); play(code, { t: 'join', code, name: n, avatar: a, power });
   };
   put(app, backdrop(), h('main', { class: 'setup' }, h('form', { class: 'panel', onsubmit: go, novalidate: true },
-    h('div', { class: 'stack', style: 'align-content:start' }, h('h2', {}, 'Create your avatar'), pv, h('button', { type: 'button', class: 'btn quiet small', onclick: () => { shuffle(); draw(); } }, 'Surprise me'), h('p', { class: 'note' }, 'Room ' + code)),
+    h('div', { class: 'stack me', style: 'align-content:start' }, h('h2', {}, 'Create your avatar'), pv, h('button', { type: 'button', class: 'btn quiet small', onclick: () => { shuffle(); draw(); } }, 'Surprise me'), h('p', { class: 'note' }, 'Room ' + code)),
     h('div', { class: 'stack', style: 'align-content:start' }, h('div', {}, h('label', { class: 'lab', for: 'nm' }, 'Your name'), name), opts),
     h('div', { class: 'stack wide', style: 'align-content:start' }, h('h2', {}, 'What is one leadership strength you bring to this team?'), cards, err, h('button', { class: 'btn jade' }, 'Enter the village')))));
 }
@@ -101,22 +103,22 @@ function leave(text) { if (V) { cancelAnimationFrame(V.raf); V = null; } S = me 
 
 function build() {
   document.title = `Room ${code} — ${TITLE}`; history.replaceState(null, '', '/?room=' + code);
-  const cv = h('canvas', { tabIndex: -1, 'aria-label': 'The leadership village. Move with the arrow keys or W A S D, or click where you want to walk.' });
+  mode = ''; const cv = h('canvas', { tabIndex: -1, 'aria-label': 'The leadership village. Move with the arrow keys or W A S D, or click where you want to walk.' });
   put(app, h('div', { class: 'game' }, h('div', { class: 'view' }, cv),
     h('header', { class: 'hud rail' }), h('nav', { class: 'hud tools', 'aria-label': 'Tools' }),
     h('div', { class: 'hud dock' }), h('div', { class: 'hud mini' }, h('canvas', { width: 420, height: 324, role: 'img', 'aria-label': 'Map of the village. Click to walk there.', onclick: e => { const r = e.target.getBoundingClientRect(); V.go((e.clientX - r.left) / r.width * 70 * 16, (e.clientY - r.top) / r.height * 54 * 16); } })),
-    h('div', { class: 'hud emotes', role: 'group', 'aria-label': 'Emotes' }, Object.entries(EMOTES).map(([k, v]) => h('button', { title: EMO[k], 'aria-label': EMO[k], onclick: () => { act({ t: 'emote', k }); } }, v))),
+    h('button', { class: 'hud emo-open', 'aria-label': 'Wave, cheer and other emotes', onclick: () => $('.emotes').classList.toggle('open') }, '👋'), h('div', { class: 'hud emotes', role: 'group', 'aria-label': 'Emotes' }, Object.entries(EMOTES).map(([k, v]) => h('button', { title: EMO[k], 'aria-label': EMO[k], onclick: () => { act({ t: 'emote', k }); $('.emotes').classList.remove('open'); } }, v))),
     h('div', { id: 'card' }), h('div', { class: 'offline', role: 'alert', hidden: true }, 'Connection lost. Reconnecting you now; your progress is saved.')));
-  V = new Village(cv, { on: { move: m => net.send({ t: 'move', ...m }), person: showPerson, ground: () => put($('#card')), board: showWall, zone: (z, p) => { zone = z; path = p; refresh(S); } } });
+  V = new Village(cv, { on: { move: m => net.send({ t: 'move', ...m }), person: showPerson, ground: () => { put($('#card')); $('.emotes').classList.remove('open'); }, board: showWall, zone: (z, p) => { zone = z; path = p; refresh(S); } } });
   setInterval(() => V?.minimap($('.mini canvas')), 200);
-  if (!load('zlq-hint')) { toast('Walk with the arrow keys or W A S D, or click where you want to go.'); save('zlq-hint', '1'); }
+  if (!load('zlq-hint')) { toast('Walk with the arrow keys or W A S D, or click where you want to go.'.replace(/^.*$/, t => small.matches ? 'Tap anywhere to walk there. Tap a colleague to say hello.' : t)); save('zlq-hint', '1'); }
 }
 
 function onEvent(e) {
   V?.event(e);
   if (e.k === 'emote' && e.to === me?.id) toast(e.e === 'five' ? `${person(e.id)?.name} gave you a high-five!` : `${person(e.id)?.name} waved to you.`);
   if (e.k === 'emote' && e.id === me?.id) sfx('tap');
-  if (e.k === 'stage') { put($('#card')); sfx('open'); toast(`${MISSIONS[e.stage].area} is open.`); }
+  if (e.k === 'stage') { put($('#card')); sfx('open'); if (!small.matches) toast(`${MISSIONS[e.stage].area} is open.`); }
   if (e.k === 'plank') sfx('plank'); if (e.k === 'lantern') sfx('lantern');
   if (e.k === 'bridge') { sfx('party'); toast('The bridge is complete. Cross it together!'); }
   if (e.k === 'glow') { sfx('party'); toast('Every lantern is lit.'); } if (e.k === 'reveal') sfx('party');
@@ -132,18 +134,33 @@ function refresh(prev) {
   put($('.rail'), h('div', { class: 'pips', role: 'img', 'aria-label': st ? `Mission ${Math.min(st, 5)} of 5` : 'Waiting to start' }, [1, 2, 3, 4, 5].map(i => h('span', { class: 'pip ' + (i < st ? 'done' : i === st ? 'now' : ''), title: MISSIONS[i].area }, i <= st ? MISSIONS[i].icon : '🔒'))),
     h('div', {}, h('b', {}, M ? M.area : st === REVEAL ? 'Our Leadership Canvas' : 'Central Village Plaza'), h('small', {}, M ? `${S.progress[st - 1].done.length} of ${S.progress[st - 1].done.length + S.progress[st - 1].todo.length} finished` : st ? 'The five missions are complete' : 'Waiting for the facilitator')));
   const here = S.people.filter(p => p.on).length, unread = me.inbox.filter(m => !m.read).length;
-  put($('.tools'), me.inbox.length || me.sent.length ? h('button', { class: 'tool', onclick: showMail }, 'My lanterns', unread ? h('span', { class: 'n' }, unread) : null) : null,
-    h('button', { class: 'tool', onclick: showPeople }, `${here} ${here === 1 ? 'person' : 'people'} here`),
-    h('button', { class: 'tool', 'aria-pressed': String(!prefs.mute), onclick: () => { setPref('mute', !prefs.mute); sfx('tap'); refresh(S); } }, prefs.mute ? '🔇 Sound off' : '🔊 Sound on'),
-    h('button', { class: 'tool', 'aria-pressed': String(prefs.calm), title: 'Reduces animation', onclick: () => { setPref('calm', !prefs.calm); refresh(S); } }, prefs.calm ? 'Motion reduced' : 'Reduce motion'));
+  const tool = (long, short, props) => h('button', { class: 'tool', 'aria-label': long, ...props }, h('span', { class: 'long' }, long), h('span', { class: 'short', 'aria-hidden': true }, short));
+  put($('.tools'), me.inbox.length || me.sent.length ? h('button', { class: 'tool', 'aria-label': 'My lanterns', onclick: showMail }, h('span', { class: 'long' }, 'My lanterns'), h('span', { class: 'short', 'aria-hidden': true }, '🏮'), unread ? h('span', { class: 'n' }, unread) : null) : null,
+    tool(`${here} ${here === 1 ? 'person' : 'people'} here`, `👥 ${here}`, { onclick: showPeople }),
+    tool(prefs.mute ? '🔇 Sound off' : '🔊 Sound on', prefs.mute ? '🔇' : '🔊', { 'aria-pressed': String(!prefs.mute), onclick: () => { setPref('mute', !prefs.mute); sfx('tap'); refresh(S); } }),
+    h('button', { class: 'tool long', 'aria-pressed': String(prefs.calm), title: 'Reduces animation', onclick: () => { setPref('calm', !prefs.calm); refresh(S); } }, prefs.calm ? 'Motion reduced' : 'Reduce motion'));
   V.guide = st >= 1 && st <= 5 && !near() ? st : null;
   V.highlight = new Set(st === 4 ? me.plank.eligible : st === 5 ? me.duties.map(d => d.to) : []);
   drawPanel();
   const c = $('#card .card'); if (c) person(c.dataset.id) ? showPerson(c.dataset.id) : put($('#card'));
   const w = $('dialog.vision'); if (w) fillWall(w); const i = $('dialog.ideas'); if (i) fillIdeas(i);
 }
+let shown = true, mode = '', lastPath = null;
+const setShown = v => { shown = v; drawPanel(); };
+/** The slim bar shown when the activity is tucked away. */
+function peek(p) {
+  const st = S.stage, on = st >= 1 && st <= 5 && S.status !== 'closed', unread = me.inbox.some(m => !m.read);
+  const [title, line, button] = S.status === 'closed' ? ['Thank you for playing', 'This quest has ended', null] : st === 0 ? [`Welcome, ${p.name}`, 'Waiting for your facilitator to start', null] : st === REVEAL ? ['We made this together', canvasData?.synthesis?.drafting ? 'Our canvas is being put together' : 'Our Leadership Canvas is ready', null]
+    : !near() ? [`${MISSIONS[st].icon} ${MISSIONS[st].area}`, done(st) ? 'You have finished this one' : 'Now open', h('button', { class: 'btn jade', 'data-f': 'go', onclick: () => V.goZone(st) }, 'Walk me there')]
+    : [MISSIONS[st].activity, unread ? 'A lantern is waiting for you' : done(st) ? 'You have finished this one' : st === 3 && !path ? 'Walk to a path to add your idea' : 'Your turn', null];
+  return h('section', { class: 'panel peek', 'aria-label': 'Activity' }, h('div', {}, h('b', {}, title), h('small', {}, line)), button || h('button', { class: 'btn' + (on && !done(st) ? ' jade' : ''), 'data-f': 'open', onclick: () => setShown(true) }, on && !done(st) ? 'Take part' : 'Open'));
+}
 function drawPanel() {
-  const st = S.stage, p = self(), dock = $('.dock'), focus = document.activeElement?.dataset?.f;
+  const st = S.stage, p = self(), dock = $('.dock');
+  const now = `${S.status === 'closed'}${st}${near()}`;
+  if (now !== mode) { mode = now; shown = !small.matches || (near() && !done(st) && st !== 3); }
+  if (path !== lastPath) { lastPath = path; if (small.matches && st === 3 && path) shown = p.path !== path; }
+  const focus = document.activeElement?.dataset?.f;
   let key, make;
   if (S.status === 'closed') { key = 'end'; make = endPanel; }
   else if (st === 0) { key = 'lobby'; make = lobbyPanel; }
@@ -151,17 +168,29 @@ function drawPanel() {
   else if (!near()) { key = `go${st}${done(st)}`; make = travelPanel; }
   else { make = [, valuesPanel, visionPanel, forestPanel, bridgePanel, circlePanel][st];
     key = st + ':' + [, () => `${p.values}|${draft.values}|${S.people.map(q => q.values)}`, () => `${p.aspiration}|${S.people.filter(q => q.aspiration).length}|${editing}`, () => `${path}|${ideaOpen}|${JSON.stringify(S.people.map(q => [q.path, q.suggestion]))}`, () => JSON.stringify([me.plank, S.bridge]), () => JSON.stringify([me.duties, me.inbox, S.lanterns])][st](); }
+  key += shown + small.matches + (shown ? '' : done(st) + me.inbox.some(m => !m.read) + p.name + path);
   if (key === panelKey && dock.firstChild) return; panelKey = key;
   const ta = $('textarea', dock), sel = ta && document.activeElement === ta ? [ta.selectionStart, ta.selectionEnd] : null, top = dock.firstChild?.scrollTop || 0;
-  put(dock, h('section', { class: 'panel act', 'aria-label': 'Activity' }, make(p)));
+  $('.game').classList.toggle('sheet', shown);
+  put(dock, shown ? h('section', { class: 'panel act', 'aria-label': 'Activity' }, h('button', { class: 'btn quiet small tuck', 'data-f': 'tuck', onclick: () => setShown(false) }, 'See village'), make(p)) : peek(p));
   dock.firstChild.scrollTop = top; if (sel) { const t = $('textarea', dock); if (t) { t.focus(); t.setSelectionRange(...sel); } } else if (focus) $(`[data-f="${focus}"]`, dock)?.focus({ preventScroll: true });
-  V.pan = innerWidth > 1000 ? 390 : 0;
+  place();
 }
+/** Keep the player's own avatar in the part of the village that is not covered. */
+function place() {
+  if (!V) return; const dock = $('.dock'), wide = innerWidth > innerHeight; V.close = small.matches;
+  V.pan = !shown ? 0 : small.matches ? (wide ? dock.offsetWidth : 0) : innerWidth > 1000 ? 390 : 0;
+  V.panY = small.matches && !(wide && shown) ? dock.offsetHeight : 0;
+}
+addEventListener('resize', () => { if (V && S && me) refresh(S); });
+/** Lift the activity above the on-screen keyboard. */
+const vv = window.visualViewport, fit = () => { const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop), st = document.documentElement.style; st.setProperty('--kb', (kb > 80 ? kb : 0) + 'px'); st.setProperty('--vvh', vv.height + 'px'); $('.game')?.classList.toggle('typing', kb > 80); };
+if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit(); }
 const done = st => S.progress[st - 1]?.done.includes(me.id);
 const head = st => [h('div', {}, h('h2', {}, MISSIONS[st].activity), h('p', { class: 'prac' }, `${MISSIONS[st].practice}: ${MISSIONS[st].commitment}`))];
 const take = st => h('p', { class: 'take' }, MISSIONS[st].takeaway);
 
-function lobbyPanel(p) { return [h('h2', {}, `Welcome, ${p.name}`), h('p', {}, 'Your facilitator will start the quest when everyone is ready. Until then, explore the plaza.'), h('ul', { style: 'margin:0;padding-left:20px' }, h('li', {}, 'Click a colleague to see who they are.'), h('li', {}, 'Use the buttons below to wave, cheer or high-five.')), h('p', { class: 'note' }, 'Leaders Growing Leaders. Lead by serving. Serve by leading.')]; }
+function lobbyPanel(p) { return [h('h2', {}, `Welcome, ${p.name}`), h('p', {}, 'Your facilitator will start the quest when everyone is ready. Until then, explore the plaza.'), h('ul', { style: 'margin:0;padding-left:20px' }, h('li', {}, `${small.matches ? 'Tap' : 'Click'} a colleague to see who they are.`), h('li', {}, small.matches ? 'Tap 👋 to wave, cheer or high-five.' : 'Use the buttons below to wave, cheer or high-five.')), h('p', { class: 'note' }, 'Leaders Growing Leaders. Lead by serving. Serve by leading.')]; }
 function travelPanel() {
   const st = S.stage, m = MISSIONS[st];
   return [h('h2', {}, `${m.icon} ${m.area} is open`), done(st) ? h('p', { class: 'ok' }, 'You have finished this one. Wander back whenever you like.') : h('p', {}, 'Follow the golden trail, or let your avatar find the way.'), h('button', { class: 'btn jade', 'data-f': 'go', onclick: () => V.goZone(st) }, 'Walk me there'), done(st) ? take(st) : null];
@@ -203,10 +232,10 @@ function forestPanel(p) {
         : [h('p', { style: 'overflow-wrap:anywhere' }, `“…${p.suggestion}”`), h('p', { class: 'ok' }, 'Your suggestion is shared.'), h('button', { class: 'linkish', style: 'justify-self:start', onclick: () => { draft.idea[here] = p.suggestion; ideaOpen = true; drawPanel(); } }, 'Edit mine')]);
   }
   const others = m ? ideas(path).filter(q => q.id !== me.id) : [];
-  return [head(3), h('p', { class: 'q' }, MISSIONS[3].question), card,
+  return [head(3), m && small.matches ? null : h('p', { class: 'q' }, MISSIONS[3].question), card,
     p.suggestion ? take(3) : null,
     others.length ? h('div', { class: 'stack tight', 'aria-live': 'polite' }, h('h3', {}, 'Also on this path'), others.map(q => h('div', { class: 'idea', style: `--p:${m.color}` }, '…' + q.suggestion, h('b', {}, q.name)))) : null,
-    h('div', { class: 'stack tight' }, Object.entries(PATHS).map(([k, q]) => h('button', { class: 'pathbtn', 'data-f': k, style: `--p:${q.color}`, 'aria-current': String(p.path === k), onclick: () => V.goPath(k) }, h('span', { class: 'ic', 'aria-hidden': true }, q.icon), h('span', {}, h('b', {}, q.name), h('br'), h('small', {}, path === k ? 'You are here' : 'Walk there')), h('span', { class: 'num', 'aria-label': ideas(k).length + ' suggestions' }, ideas(k).length)))),
+    h('div', { class: 'stack tight' }, Object.entries(PATHS).map(([k, q]) => h('button', { class: 'pathbtn', 'data-f': k, style: `--p:${q.color}`, 'aria-current': String(p.path === k), onclick: () => { V.goPath(k); if (small.matches && path !== k) setShown(false); } }, h('span', { class: 'ic', 'aria-hidden': true }, q.icon), h('span', {}, h('b', {}, q.name), h('br'), h('small', {}, path === k ? 'You are here' : 'Walk there')), h('span', { class: 'num', 'aria-label': ideas(k).length + ' suggestions' }, ideas(k).length)))),
     h('button', { class: 'btn quiet', 'data-f': 'all', onclick: showIdeas }, `Read all suggestions (${total})`)];
 }
 const plankCard = (title, k) => h('div', { class: 'plank', style: `--p:${POWERS[k].color}` }, h('b', {}, `${POWERS[k].icon} ${title}`), h('span', {}, POWERS[k].msg));
@@ -215,7 +244,7 @@ function bridgePanel(p) {
   const meter = h('div', {}, h('div', { class: 'meter', role: 'img', 'aria-label': `${b.planks.length} of ${b.total} planks placed` }, Array.from({ length: b.total || 1 }, (_, i) => h('i', { style: b.planks[i] ? `background:${POWERS[b.planks[i]].color}` : '' }))), h('p', { class: 'note' }, b.complete ? 'The bridge is complete.' : `${b.planks.length} of ${b.total} planks placed`));
   if (!k.member) return [head(4), h('p', {}, b.complete ? 'The bridge was finished before you arrived. Cross it with your colleagues.' : 'You need at least one colleague here to exchange planks with.'), meter];
   return [head(4), meter,
-    k.gaveTo ? h('p', { class: 'ok' }, `You lent your strength to ${person(k.gaveTo)?.name || 'a colleague'}.`) : [plankCard(`Your ${POWERS[p.power].short} plank`, p.power), h('p', { class: 'q' }, 'Offer it to a colleague'), h('p', { class: 'note' }, 'Click someone with a golden ring, or choose from this list. You cannot use your own plank.'), h('div', { class: 'stack tight' }, k.eligible.map(id => person(id)).filter(Boolean).map(q => who(q, POWERS[q.power].name + (q.on ? '' : ', stepped away'), offer(q))))],
+    k.gaveTo ? h('p', { class: 'ok' }, `You lent your strength to ${person(k.gaveTo)?.name || 'a colleague'}.`) : [plankCard(`Your ${POWERS[p.power].short} plank`, p.power), h('p', { class: 'q' }, 'Offer it to a colleague'), h('p', { class: 'note' }, `${small.matches ? 'Tap' : 'Click'} someone with a golden ring, or choose from this list. You cannot use your own plank.`), h('div', { class: 'stack tight' }, k.eligible.map(id => person(id)).filter(Boolean).map(q => who(q, POWERS[q.power].name + (q.on ? '' : ', stepped away'), offer(q))))],
     k.from ? [plankCard(`From ${person(k.from)?.name || 'a colleague'}`, k.power), k.placed ? h('p', { class: 'ok' }, 'You placed it on the bridge.') : h('button', { class: 'btn jade', 'data-f': 'place', onclick: () => act({ t: 'place' }) }, 'Place it on the bridge')] : k.gaveTo ? h('p', {}, 'A colleague will lend you a plank soon. Say hello while you wait.') : null,
     done(4) ? take(4) : null];
 }
@@ -225,7 +254,7 @@ function circlePanel() {
   let form = null;
   if (q) {
     const ta = h('textarea', { class: 'field', id: 'lan', maxLength: LIMITS.lantern, value: draft.lantern[q.id] || '', placeholder: 'Write your own, or pick one below', oninput: e => { draft.lantern[q.id] = e.target.value; } });
-    form = [d.cover ? h('p', { class: 'ok' }, `One more, please: ${q.name} is still waiting for a lantern.`) : null, h('div', { class: 'who' }, avatarCanvas(q.avatar, 2), h('div', {}, h('b', {}, q.name), h('small', {}, POWERS[q.power].name)), h('button', { class: 'btn quiet small', onclick: () => V.goPerson(q.id) }, 'Find')),
+    form = [d.cover ? h('p', { class: 'ok' }, `One more, please: ${q.name} is still waiting for a lantern.`) : null, h('div', { class: 'who' }, avatarCanvas(q.avatar, 2), h('div', {}, h('b', {}, q.name), h('small', {}, POWERS[q.power].name)), h('button', { class: 'btn quiet small', onclick: () => { V.goPerson(q.id); if (small.matches) setShown(false); } }, 'Find')),
       h('label', { class: 'q', for: 'lan' }, `Your message to ${q.name}`), ta,
       h('div', { class: 'stack tight' }, SUGGESTED.map(s => h('button', { class: 'chip', style: 'text-align:left', onclick: () => { ta.value = draft.lantern[q.id] = s; ta.focus(); } }, s))),
       h('button', { class: 'btn jade', 'data-f': 'send', onclick: () => { if (!ta.value.trim()) return toast('Write or choose a message first.', 'bad'); act({ t: 'lantern', to: q.id, text: ta.value }); } }, 'Light the lantern'), h('p', { class: 'note' }, `Only ${q.name} will be able to read this.`)];
@@ -246,12 +275,12 @@ function showPerson(id) {
     q.values ? h('div', { class: 'chips' }, q.values.map(v => h('span', { class: 'tag' + (!self_ && mine.includes(v) ? ' both' : '') }, v))) : S.stage >= 1 ? h('p', { class: 'note' }, 'No values shared yet.') : null,
     !self_ && q.values && q.values.some(v => mine.includes(v)) ? h('p', { class: 'note' }, 'Gold values are ones you share.') : null,
     can ? h('button', { class: 'btn', 'data-f': 'co', onclick: () => { act({ t: 'give', to: id }); sfx('plank'); } }, 'Offer my plank') : null,
-    self_ ? null : h('div', { class: 'row' }, h('button', { class: 'btn quiet small', 'data-f': 'cw', onclick: () => act({ t: 'emote', k: 'wave', to: id }) }, '👋 Wave'), h('button', { class: 'btn quiet small', 'data-f': 'cf', onclick: () => act({ t: 'emote', k: 'five', to: id }) }, '✋ High-five'), h('button', { class: 'btn quiet small', onclick: () => V.goPerson(id) }, 'Walk over'))));
+    self_ ? null : h('div', { class: 'row' }, h('button', { class: 'btn quiet small', 'data-f': 'cw', onclick: () => act({ t: 'emote', k: 'wave', to: id }) }, '👋 Wave'), h('button', { class: 'btn quiet small', 'data-f': 'cf', onclick: () => act({ t: 'emote', k: 'five', to: id }) }, '✋ High-five'), h('button', { class: 'btn quiet small', onclick: () => { V.goPerson(id); if (small.matches) { put($('#card')); setShown(false); } } }, 'Walk over'))));
   if (was) $(`#card [data-f="${was}"]`)?.focus();
 }
 function modal(cls, label, ...kids) { const d = h('dialog', { class: cls, 'aria-label': label }, kids); d.addEventListener('close', () => d.remove()); d.addEventListener('click', e => { if (e.target === d) d.close(); }); document.body.append(d); d.showModal(); return d; }
 const closebar = (t, d) => h('div', { class: 'closebar' }, h('h2', {}, t), h('button', { class: 'btn small', onclick: e => e.target.closest('dialog').close() }, d || 'Back to the village'));
-function showPeople() { modal('', 'People in this room', closebar('People in this room'), h('div', { class: 'stack tight', style: 'min-width:360px' }, S.people.filter(p => !p.ex).map(q => h('div', { onclick: e => { if (e.target.closest('.nm')) $('dialog[open]')?.close(); } }, who(q, POWERS[q.power].name + (q.id === me.id ? ' (you)' : q.on ? '' : ', not connected')))))); }
+function showPeople() { modal('', 'People in this room', closebar('People in this room'), h('div', { class: 'stack tight', style: 'width:min(420px,78vw)' }, S.people.filter(p => !p.ex).map(q => h('div', { onclick: e => { if (e.target.closest('.nm')) $('dialog[open]')?.close(); } }, who(q, POWERS[q.power].name + (q.id === me.id ? ' (you)' : q.on ? '' : ', not connected')))))); }
 function showMail() { const d = modal('', 'My lanterns', closebar('My lanterns')), body = h('div', { class: 'stack', style: 'width:min(460px,80vw)' }); const fill = () => put(body, me.inbox.length ? me.inbox.map(m => { if (!m.read) act({ t: 'read', id: m.id }); return h('div', { class: 'mail' }, h('p', {}, m.text), h('small', {}, `From ${person(m.from)?.name || 'a colleague'}`)); }) : h('p', {}, 'No lanterns yet.'), me.sent.map(m => h('p', { class: 'note', style: 'overflow-wrap:anywhere' }, `You wrote to ${person(m.to)?.name || 'a colleague'}: “${m.text}”`))); fill(); d.append(body); }
 function showWall() { if ($('dialog.vision')) return; const d = modal('vision', 'Vision wall', closebar('I hope our Zhonghua student leaders will…'), h('div', { class: 'wall' })); fillWall(d); }
 function fillWall(d) { const l = S.people.filter(p => p.aspiration); put($('.wall', d), l.length ? l.map((p, i) => h('div', { class: 'sticky', style: `--s:${STICKY[i % 5]}` }, h('span', {}, '…' + p.aspiration), h('b', {}, p.name))) : h('p', {}, 'The wall is waiting for its first note.')); }

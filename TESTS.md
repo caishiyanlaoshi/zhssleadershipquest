@@ -30,13 +30,15 @@ Run on 25 December 2026 with Node.js 22 and Chromium. Everything passed on the v
 
 One facilitator and five participants in separate browser sessions played the whole quest by clicking, typing and walking. This covered joining by code and by link, WASD movement seen on another screen, typing without moving the avatar, one refresh, one dropout and return, reading colleagues' suggestions live, reviewing and editing the summary, all downloads, reopening the canvas, and starting a new room. It was run both with the stand-in AI service and with no AI set up. No browser errors occurred.
 
+The same quest was also played by touch at three phone sizes (390 x 844, 360 x 640 and sideways 844 x 390), simulated in Chromium.
+
 Two further checks: the server was killed and restarted mid-session, and both browsers reconnected and continued; and a 30-person room with Chinese names, long text and a 15-way tie was inspected on screen, in the canvas and in the group photo.
 
 ## Not tested
 
 - Summaries from the real Claude API, because no API key was available. The request follows the current documentation. Try it once with your key before the session.
 - The live internet host, the school network and separate physical laptops. All sessions ran on one computer.
-- Safari, Firefox and Edge.
+- Real phones, Safari, Firefox and Edge.
 - Use with a screen reader.
 
 Hold one trial with two or three colleagues on their school laptops before the session.

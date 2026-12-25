@@ -88,19 +88,19 @@ export function buildVillage() {
     const g = groundAt(tx, ty), X = tx * TILE, Y = ty * TILE;
     if (soft(g)) {
       const p = base[g]; rect(c, X, Y, 16, 16, p[0]);
-      for (let i = 0; i < 7; i++) { const x = X + Math.floor(R() * 14), y = Y + Math.floor(R() * 14), k = R(); if (k < .4) { rect(c, x, y, 3, 1, p[1]); rect(c, x + 1, y - 1, 1, 1, p[1]); } else if (k < .75) { rect(c, x, y, 1, 2, p[2]); rect(c, x + 2, y - 1, 1, 3, p[2]); } else rect(c, x, y, 2, 2, p[1]); }
-      if (R() < .1) { const q = ['#fff3cf', '#f5b83d', '#f3a6bf', '#c8b3ee'][Math.floor(R() * 4)], x = X + 3 + Math.floor(R() * 9), y = Y + 3 + Math.floor(R() * 9); rect(c, x, y + 2, 1, 2, p[3]); rect(c, x - 1, y, 3, 1, q); rect(c, x, y - 1, 1, 3, q); px(x, y, '#e08a33'); }
+      for (let i = 0; i < 2; i++) { const x = X + Math.floor(R() * 14), y = Y + Math.floor(R() * 14), k = R(); if (k < .4) { rect(c, x, y, 3, 1, p[1]); rect(c, x + 1, y - 1, 1, 1, p[1]); } else if (k < .75) { rect(c, x, y, 1, 2, p[2]); rect(c, x + 2, y - 1, 1, 3, p[2]); } else rect(c, x, y, 2, 2, p[1]); }
+      if (R() < .025) { const q = ['#fff3cf', '#f5b83d', '#f3a6bf', '#c8b3ee'][Math.floor(R() * 4)], x = X + 3 + Math.floor(R() * 9), y = Y + 3 + Math.floor(R() * 9); rect(c, x, y + 2, 1, 2, p[3]); rect(c, x - 1, y, 3, 1, q); rect(c, x, y - 1, 1, 3, q); px(x, y, '#e08a33'); }
     } else if (g === G.PLAZA || g === G.PATH || g === G.STAIR) {
       if (g === G.STAIR) { rect(c, X, Y, 16, 16, '#b9ab98'); for (let i = 0; i < 16; i += 5) { rect(c, X, Y + i, 16, 1, '#e3d8c3'); rect(c, X, Y + i + 4, 16, 1, '#7d7168'); } continue; }
-      const P = g === G.PLAZA ? ['#d6c7ab', '#cbbb9e', '#e0d3b9', '#ab9a80'] : ['#cdb893', '#c1ab86', '#d8c5a2', '#9f8a69'];
+      const P = g === G.PLAZA ? ['#d9cbb1', '#d4c5aa', '#dfd2b9', '#c2b296'] : ['#d2bf9c', '#ccb894', '#d9c7a6', '#b8a37f'];
       rect(c, X, Y, 16, 16, P[3]);
       for (let j = 0; j < 2; j++) for (let i = -1; i < 2; i++) { const ox = ((ty * 2 + j) % 2) * 5, w = 10; const x = X + i * 11 + ox, a = Math.max(X, x), b = Math.min(X + 16, x + w); if (b > a) { const q = P[Math.floor(h2(Math.floor((X + i * 11 + ox) / 11), ty * 2 + j) * 3)]; rect(c, a, Y + j * 8, b - a, 7, q); rect(c, a, Y + j * 8, b - a, 1, P[2]); } }
     } else if (g === G.TRAIL) {
-      rect(c, X, Y, 16, 16, '#a98d62'); for (let i = 0; i < 9; i++) rect(c, X + Math.floor(R() * 14), Y + Math.floor(R() * 15), 2, 1, R() < .5 ? '#bca274' : '#967a53');
+      rect(c, X, Y, 16, 16, '#a98d62'); for (let i = 0; i < 3; i++) rect(c, X + Math.floor(R() * 14), Y + Math.floor(R() * 15), 2, 1, R() < .5 ? '#b3986b' : '#a0845b');
     } else if (g === G.HALL) {
       const k = (tx + ty) % 2; rect(c, X, Y, 16, 16, k ? '#31565f' : '#3a6670'); rect(c, X, Y, 16, 1, k ? '#3d6973' : '#4a7b85'); rect(c, X, Y, 1, 16, k ? '#3d6973' : '#4a7b85'); for (let i = 0; i < 5; i++) px(X + 3 + i, Y + 8 - i, k ? '#48757f' : '#588a93');
     } else if (g === G.ROCK) {
-      const n = h2(tx, ty); rect(c, X, Y, 16, 16, '#a9b3ac'); for (let i = 0; i < 8; i++) rect(c, X + Math.floor(R() * 13), Y + Math.floor(R() * 15), 3, 1, R() < .5 ? '#bac3ba' : '#97a29d');
+      const n = h2(tx, ty); rect(c, X, Y, 16, 16, '#a9b3ac'); for (let i = 0; i < 2; i++) rect(c, X + Math.floor(R() * 13), Y + Math.floor(R() * 15), 3, 1, R() < .5 ? '#b3bcb4' : '#a0aaa4');
       if (n < .1) rect(c, X + 4, Y + 6, 6, 3, '#8cae7b');
     } else if (g === G.CLIFF) {
       const d = ty - 14; rect(c, X, Y, 16, 16, ['#7f8a8c', '#6c777c', '#5a656d'][d]); for (let i = 0; i < 6; i++) { const x = X + Math.floor(R() * 13), y = Y + Math.floor(R() * 12); rect(c, x, y, 3, 1, '#97a29d'); rect(c, x + 1, y + 1, 1, 4, '#4b555e'); } if (!d) { rect(c, X, Y, 16, 3, '#d3dad2'); rect(c, X, Y + 3, 16, 1, '#4b555e'); }
@@ -137,7 +137,7 @@ export function buildVillage() {
   for (const p of PROPS) { const [f, ax, ay] = PROP[p.t]; items.push({ img: p.t === 'cottage' ? cottage(p.x % 2 ? 1 : 0) : f(), x: Math.round(p.x * TILE - ax), y: Math.round(p.y * TILE - ay), z: p.y * TILE - 2, p }); }
   for (let i = 0; i < 5; i++) items.push({ img: mirrorFrame(), x: 4 * TILE + 5 + i * 47, y: 17 * TILE + 2, z: 19 * TILE, p: { t: 'mirror' } });
 
-  for (let y = 5.2; y < 17; y += 1.35) for (const x of [12, 46]) if (x === 12 || y > 13) { const im = rock(Math.floor(R() * 2)); items.push({ img: im, x: Math.round(x * TILE - 17 + R() * 8 - 4), y: Math.round(y * TILE - 22), z: y * TILE, p: { t: 'plant' } }); }
+  for (let y = 5.2; y < 17; y += 2.7) for (const x of [12, 46]) if (x === 12 || y > 13) { const im = rock(Math.floor(R() * 2)); items.push({ img: im, x: Math.round(x * TILE - 17 + R() * 8 - 4), y: Math.round(y * TILE - 22), z: y * TILE, p: { t: 'plant' } }); }
   // Planting: trees where there is room, bushes and flowers beside paths
   const cott = PROPS.filter(p => p.t === 'cottage');
   for (let ty = 0; ty < H; ty++) for (let tx = 0; tx < W; tx++) {
@@ -146,10 +146,10 @@ export function buildVillage() {
     const clear = ![0, 1, 2, 3].some(d => [-1, 0, 1].some(i => everWalkable(tx + i, ty - d))) && !(ty > 13 && ty < 20 && tx < 21), k = R();
     const X = tx * TILE + 8 + Math.floor(R() * 7 - 3), Y = ty * TILE + 13 + Math.floor(R() * 4);
     const beside = everWalkable(tx - 1, ty) || everWalkable(tx + 1, ty) || everWalkable(tx, ty + 1) || everWalkable(tx, ty - 1);
-    if (clear && !beside && k < (g === G.FOREST ? .5 : .33)) {
+    if (clear && !beside && k < (g === G.FOREST ? .24 : .12)) {
       const v = Math.floor(R() * 3), forest = g === G.FOREST, img = forest ? (R() < .55 ? tree('teal' + v, v === 2 ? GREENS[1] : TEAL, 11 + v) : pine('pineT', TEAL, 3)) : (tx < 13 && ty < 20) || g === G.NIGHT && R() < .5 ? pine('pine' + (v % 2), GREENS[v % 2], v) : R() < .16 && g !== G.NIGHT ? tree('blossom', PINKS, 3) : tree('green' + v, GREENS[v], v + 1);
       items.push({ img, x: X - (img.width >> 1), y: Y - img.height + 4, z: Y, p: { t: 'plant' } });
-    } else if (beside ? k < .42 : k < .16) { const v = Math.floor(R() * 4), img = bush('bush' + v + g, g === G.FOREST ? TEAL : GREENS[v % 2], v, [null, '#f3a6bf', '#f5b83d', null][v]); items.push({ img, x: X - 12, y: Y - 15, z: beside && everWalkable(tx, ty - 1) ? Y - 12 : Y, p: { t: 'plant' } }); }
+    } else if (beside ? k < .1 : k < .025) { const v = Math.floor(R() * 4), img = bush('bush' + v + g, g === G.FOREST ? TEAL : GREENS[v % 2], v, [null, '#f3a6bf', '#f5b83d', null][v]); items.push({ img, x: X - 12, y: Y - 15, z: beside && everWalkable(tx, ty - 1) ? Y - 12 : Y, p: { t: 'plant' } }); }
   }
   items.sort((a, b) => a.z - b.z);
   return built = { ground, items };

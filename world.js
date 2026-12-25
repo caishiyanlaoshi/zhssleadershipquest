@@ -54,13 +54,11 @@ GATES.forEach(g => each(g.x, g.y, g.w, g.h, (i, j) => { walk[at(i, j)] = 10 + g.
 export const PROPS = [
   // plaza
   { t: 'blossom', x: 28, y: 21.6, s: [27, 21, 2, 1] }, { t: 'blossom', x: 42, y: 21.6, s: [41, 21, 2, 1] },
-  { t: 'tree', x: 28, y: 30.4, s: [27, 30, 2, 1] }, { t: 'tree', x: 42, y: 30.4, s: [41, 30, 2, 1] },
   { t: 'bench', x: 31, y: 20.8, s: [30, 20, 2, 1] }, { t: 'bench', x: 39.5, y: 20.8, s: [38, 20, 3, 1] },
   { t: 'lamp', x: 25.5, y: 23.9, s: [25, 23, 1, 1] }, { t: 'lamp', x: 44.5, y: 23.9, s: [44, 23, 1, 1] },
   { t: 'lamp', x: 32.5, y: 31.7, s: [32, 31, 1, 1] }, { t: 'lamp', x: 37.5, y: 31.7, s: [37, 31, 1, 1] },
   { t: 'sign', m: 1, x: 26.5, y: 27.9, s: [26, 27, 1, 1] }, { t: 'sign', m: 2, x: 32.5, y: 19.9, s: [32, 19, 1, 1] },
   { t: 'sign', m: 3, x: 43.5, y: 27.9, s: [43, 27, 1, 1] }, { t: 'sign', m: 4, x: 31.5, y: 30.9, s: [31, 30, 1, 1] },
-  { t: 'flowers', x: 30, y: 31.9, s: [29, 31, 2, 1] }, { t: 'flowers', x: 40, y: 31.9, s: [39, 31, 2, 1] },
   // hall
   { t: 'pillar', x: 7.5, y: 23.8, s: [7, 23, 1, 1] }, { t: 'pillar', x: 15.5, y: 23.8, s: [15, 23, 1, 1] },
   { t: 'pillar', x: 7.5, y: 29.8, s: [7, 29, 1, 1] }, { t: 'pillar', x: 15.5, y: 29.8, s: [15, 29, 1, 1] },
@@ -77,18 +75,17 @@ export const PROPS = [
   { t: 'mushroom', x: 59.5, y: 6.8 }, { t: 'mushroom', x: 65.5, y: 9.8 }, { t: 'mushroom', x: 65, y: 6.6 }, { t: 'mushroom', x: 59.2, y: 10.2 },
   { t: 'stone', x: 59.5, y: 16.8, s: [59, 16, 1, 1] }, { t: 'stone', x: 65.5, y: 16.8, s: [65, 16, 1, 1] }, { t: 'stone', x: 65.5, y: 20.6, s: [65, 20, 1, 1] },
   { t: 'banner', x: 59.5, y: 26.8, s: [59, 26, 1, 1] }, { t: 'banner', x: 65.5, y: 26.8, s: [65, 26, 1, 1] },
-  { t: 'mushroom', x: 49.6, y: 21.7 }, { t: 'mushroom', x: 53.4, y: 24.8 }, { t: 'mushroom', x: 50.4, y: 12.7 }, { t: 'mushroom', x: 53.6, y: 29.7 },
+  { t: 'mushroom', x: 49.6, y: 21.7 }, { t: 'mushroom', x: 53.4, y: 24.8 },
   // north bank
   { t: 'lamp', x: 31.5, y: 37.8, s: [31, 37, 1, 1] }, { t: 'lamp', x: 38.5, y: 37.8, s: [38, 37, 1, 1] },
-  { t: 'timber', x: 28, y: 34.9, s: [27, 34, 2, 1] }, { t: 'timber', x: 42.5, y: 34.9, s: [41, 34, 3, 1] },
-  { t: 'flowers', x: 24, y: 34, s: [23, 33, 2, 1] }, { t: 'flowers', x: 46, y: 34, s: [45, 33, 2, 1] },
+  { t: 'timber', x: 42.5, y: 34.9, s: [41, 34, 3, 1] },
   // circle
   { t: 'fire', x: 35, y: 48.4, s: [34, 47, 2, 1] },
   { t: 'log', x: 30, y: 48, s: [29, 47, 2, 1] }, { t: 'log', x: 40, y: 48, s: [39, 47, 2, 1] },
   { t: 'lamp', x: 24.5, y: 46.8, s: [24, 46, 1, 1] }, { t: 'lamp', x: 45.5, y: 46.8, s: [45, 46, 1, 1] },
   { t: 'lamp', x: 28.5, y: 50.8, s: [28, 50, 1, 1] }, { t: 'lamp', x: 41.5, y: 50.8, s: [41, 50, 1, 1] },
   // scenery (off the walkable map)
-  { t: 'cottage', x: 6, y: 36.8 }, { t: 'cottage', x: 14, y: 36.4 }, { t: 'cottage', x: 55, y: 36.6 }, { t: 'cottage', x: 63, y: 36.9 },
+  { t: 'cottage', x: 6, y: 36.8 }, { t: 'cottage', x: 63, y: 36.9 },
   { t: 'cottage', x: 6, y: 14.5 },
 ];
 PROPS.forEach(p => p.s && each(...p.s, (i, j) => { walk[at(i, j)] = 0; }));

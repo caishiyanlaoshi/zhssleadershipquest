@@ -25,6 +25,8 @@ canvas.px { image-rendering: pixelated; }
 .btn.jade { background: var(--jade); color: #fff; box-shadow: 0 -3px 0 var(--ink), 0 3px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink), inset 0 -4px 0 #1f5b4d; } .btn.jade:hover { background: #276e5e; }
 .btn.quiet { background: var(--white); box-shadow: 0 -3px 0 var(--ink), 0 3px 0 var(--ink), -3px 0 0 var(--ink), 3px 0 0 var(--ink), inset 0 -3px 0 #ccd9ce; } .btn.quiet:hover { background: #fff6d9; }
 .btn.small { font-size: 18px; padding: 6px 11px 8px; }
+.tuck { justify-self: end; margin-bottom: -46px; position: relative; z-index: 1; } .tuck + div { padding-right: 118px; } .tuck + h2 { padding-right: 118px; }
+.tool .short, .emo-open { display: none; } .peek { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; } .peek b { font: 600 21px/1.1 var(--display); display: block; } .peek small { color: var(--muted); font-size: 15px; } .peek .btn { flex: none; font-size: 19px; padding: 8px 14px 10px; }
 .btn:disabled { background: #c9d3ca; color: #52625f; cursor: not-allowed; box-shadow: 0 -3px 0 #7d8d8b, 0 3px 0 #7d8d8b, -3px 0 0 #7d8d8b, 3px 0 0 #7d8d8b; }
 .field { width: 100%; padding: 10px 12px; border: 3px solid var(--ink); background: var(--white); border-radius: 0; }
 textarea.field { resize: vertical; min-height: 84px; display: block; }
@@ -111,4 +113,29 @@ dialog.sum { width: min(760px, 94vw); } .sum details { background: var(--white);
 /* ---------- canvas editor ---------- */
 .edit { display: grid; grid-template-columns: 430px 1fr; height: 100%; background: var(--mist); } .edit form { overflow: auto; padding: 20px; display: grid; gap: 18px; align-content: start; border-right: 4px solid var(--ink); } .edit .pv { overflow: auto; padding: 24px; background: var(--pine); } .edit fieldset { border: 0; border-top: 3px solid var(--ink); padding: 14px 0 0; margin: 0; display: grid; gap: 10px; min-width: 0; } .edit legend { font: 600 20px var(--display); padding: 0 10px 0 0; } .asp { display: grid; grid-template-columns: 1fr auto; gap: 6px; } .asp textarea { grid-column: 1 / -1; min-height: 60px; }
 @media (max-width: 900px) { .edit { grid-template-columns: 1fr; height: auto; } }
-@media (max-width: 760px) { .dock { width: auto; left: 10px; right: 10px; top: auto; bottom: 74px; max-height: 48vh; } .mini { display: none; } .rail small { display: none; } .pip { width: 25px; height: 25px; } .card { bottom: 80px; } .emotes button { width: 40px; } .tools { top: 66px; } }
+
+/* ---------- phones and small screens ---------- */
+@media (max-width: 760px), (max-height: 500px) {
+  .rail { left: 8px; top: max(8px, env(safe-area-inset-top)); padding: 6px; } .rail > div:last-child { display: none; } .pip { width: 26px; height: 26px; font-size: 15px; } .pips { gap: 3px; }
+  .tools { right: 8px; top: max(8px, env(safe-area-inset-top)); gap: 5px; } .tool { min-height: 38px; min-width: 40px; padding: 0 9px; } .tool .long, .tool.long { display: none; } .tool .short { display: inline; }
+  .mini { display: none; }
+  .dock { left: 6px; right: 6px; top: auto; width: auto; bottom: calc(6px + env(safe-area-inset-bottom) + var(--kb, 0px)); } .act { padding: 14px 14px 18px; max-height: calc(var(--vvh, 100vh) * .56); overscroll-behavior: contain; } .typing .act { max-height: calc(var(--vvh, 100vh) - 64px); }
+  .act h2 { font-size: 25px; } .act .q { font-size: 17px; } .act textarea { min-height: 66px; } .chip { padding: 8px 10px; }
+  .emo-open { display: block; left: 10px; bottom: calc(96px + env(safe-area-inset-bottom)); width: 50px; height: 50px; font-size: 25px; background: var(--ink); border: 0; } .sheet .emo-open, .sheet .emotes { display: none; }
+  .emotes { display: none; left: 66px; transform: none; bottom: calc(96px + env(safe-area-inset-bottom)); } .emotes.open { display: flex; } .emotes button { width: 40px; height: 40px; }
+  .card { left: 6px; right: 6px; width: auto; bottom: calc(6px + env(safe-area-inset-bottom)); max-height: 62vh; overflow: auto; z-index: 9; }
+  #toasts { top: 58px; } .toast { padding: 8px 14px; font-size: 15px; } .toast:not(:last-child) { display: none; }
+  dialog { padding: 16px; } .wall { grid-template-columns: 1fr; width: 80vw; gap: 12px; } .sticky { min-height: 0; } dialog.big { width: 96vw; padding: 10px; } .closebar { top: -16px; } .closebar h2 { font-size: 23px; } .trio { width: 80vw; }
+  .setup { padding: 6px; display: block; } .setup .panel { width: auto; grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 18px; } .setup .wide { grid-column: auto; } .powers { grid-template-columns: minmax(0, 1fr); gap: 7px; } .power { padding: 7px 10px; } .power .ic { font-size: 26px; }
+  .me { grid-template-columns: 104px 1fr; gap: 8px 14px !important; } .me h2 { grid-column: 1 / -1; } .me .preview { grid-row: span 2; padding: 8px 0; } .me .preview canvas { width: 80px; height: 112px; } .me .btn { align-self: end; }
+  .sw { flex-wrap: nowrap; overflow-x: auto; padding: 4px 4px 8px; } .sw button { flex: none; height: 36px; } .sw button.c { width: 36px; } .setup .wide > .btn { position: sticky; bottom: 8px; }
+  .landing { gap: 20px; padding: 18px 12px; } .door { padding: 18px; }
+}
+/* sideways phone: activity at the side */
+@media (max-height: 500px) and (orientation: landscape) { .sheet .dock { left: auto; right: 6px; top: 54px; width: min(400px, 50vw); } .sheet .act { max-height: 100%; } .dock { left: auto; width: min(430px, 60vw); } .emo-open, .emotes { bottom: 10px; } .setup .panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } .me { grid-column: 1; } .setup .wide { grid-column: 2; grid-row: 1 / span 2; } }
+/* dashboard on a phone */
+@media (max-width: 760px) {
+  .dash { min-width: 0; height: auto; display: block; } .bar { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; } .bar h1 { width: 100%; } .bar .sp { display: none; } .cols { display: block; } .main { padding: 12px 10px; display: block; } .side { border-left: 0; border-top: 4px solid var(--ink); } .live { height: 300px; margin-top: 16px; }
+  .lobby { grid-template-columns: minmax(0, 1fr); padding: 14px; gap: 14px; } .lobby img { width: 170px; height: 170px; } .bigcode { font-size: 68px; letter-spacing: 5px; } .mission { padding: 14px; } .mission h2 { font-size: 28px; } .main .trio { grid-template-columns: 1fr; }
+  .present .top { flex-wrap: wrap; gap: 10px; padding: 10px; } .present .join { left: 8px; top: 8px; padding: 12px; gap: 12px; } .present .join img { width: 96px; } .present .bigcode { font-size: 48px; }
+}

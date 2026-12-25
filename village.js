@@ -14,7 +14,7 @@ const FONT = '"Jersey 20", sans-serif';
 export class Village {
   constructor(el, { spectator = false, on = {} } = {}) {
     this.el = el; this.c = el.getContext('2d'); this.on = on; this.spectator = spectator; this.view = 'auto'; this.padLeft = 0;
-    this.people = new Map(); this.state = null; this.me = null; this.keys = new Set(); this.route = []; this.pan = 0;
+    this.people = new Map(); this.state = null; this.me = null; this.keys = new Set(); this.route = []; this.pan = 0; this.panY = 0; this.close = false;
     this.buf = canvas(1, 1); this.dark = canvas(1, 1); this.cam = null; this.t = 0; this.zone = -1; this.path = null;
     this.confetti = []; this.rising = []; this.planks = 0; this.plankT = []; this.fx = []; this.highlight = new Set(); this.skyA = 0;
     this.art = buildVillage();
@@ -106,11 +106,11 @@ export class Village {
       const st = this.state.stage, z = this.view === 'all' ? { x: 0, y: 0, w: W, h: H } : st === 0 || st === 6 ? { x: 23, y: 17, w: 24, h: 17 } : ZONES[st];
       const pl = (this.padLeft || 0) * this.dpr; S = Math.min((cw - pl) / (z.w * TILE), ch / (z.h * TILE)); x = (z.x + z.w / 2) * TILE - (cw + pl) / S / 2; y = (z.y + z.h / 2) * TILE - ch / S / 2;
     } else {
-      const css = Math.min(cw / this.dpr / 420, ch / this.dpr / 235); S = Math.max(2, Math.round(css * this.dpr)); const q = this.people.get(this.me); if (!q) return null;
-      x = q.x - cw / S / 2 + this.pan * this.dpr / S / 2; y = q.y - 14 - ch / S / 2;
+      const css = Math.min(cw / this.dpr / 420, ch / this.dpr / 235); S = this.close ? Math.max(2, Math.round(1.5 * this.dpr)) : Math.max(2, Math.round(css * this.dpr)); const q = this.people.get(this.me); if (!q) return null;
+      x = q.x - cw / S / 2 + this.pan * this.dpr / S / 2; y = q.y - 14 - ch / S / 2 + this.panY * this.dpr / S / 2;
     }
-    const vw = cw / S, vh = ch / S, px = this.pan * this.dpr / S;
-    x = vw - px > W * TILE ? (W * TILE - vw + px) / 2 : clamp(x, 0, W * TILE - vw + px); y = vh > H * TILE ? (H * TILE - vh) / 2 : clamp(y, 0, H * TILE - vh);
+    const vw = cw / S, vh = ch / S, px = this.pan * this.dpr / S, py = this.panY * this.dpr / S;
+    x = vw - px > W * TILE ? (W * TILE - vw + px) / 2 : clamp(x, 0, W * TILE - vw + px); y = vh > H * TILE ? (H * TILE - vh) / 2 : clamp(y, 0, H * TILE - vh + py);
     if (!this.cam || prefs.calm) this.cam = { x, y, S }; else { const far = Math.hypot(x - this.cam.x, y - this.cam.y) > 420, k = this.spectator ? 1 - Math.exp(-dt * 2.5) : far ? 1 : 1 - Math.exp(-dt * 9); this.cam.x += (x - this.cam.x) * k; this.cam.y += (y - this.cam.y) * k; this.cam.S += (S - this.cam.S) * k; }
     this.S = this.spectator ? this.cam.S : S; return true;
   }
