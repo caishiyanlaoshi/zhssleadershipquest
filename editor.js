@@ -1,0 +1,44 @@
+// Reopen a saved Leadership Canvas, refine it, and save it again. Everything stays in this browser and in the file.
+import { POWERS, PATHS, VALUES, SYNTH } from '/shared/constants.js';
+import { $, h, put, load, save, toast, download } from './dom.js';
+import { drawPoster } from './poster.js';
+
+const app = $('#app'); let d, timer, dirty = false;
+const str = (v, n) => String(v ?? '').slice(0, n), num = v => Math.max(0, Math.min(999, Math.floor(Number(v)) || 0)), arr = v => Array.isArray(v) ? v : [];
+/** Accept only the fields we know, so a damaged or altered file cannot cause trouble. */
+export function tidy(o) {
+  if (o?.kind !== 'zhonghua-leadership-canvas') throw new Error('not a canvas');
+  const vals = l => arr(l).slice(0, 40).map(v => ({ name: str(v?.name, 40), count: num(v?.count) })).filter(v => v.name);
+  return { kind: o.kind, version: 2, created: str(o.created, 40), title: str(o.title, 60) || 'Our Leadership Canvas', committee: str(o.committee, 90), tagline: str(o.tagline, 90), participants: num(o.participants),
+    values: { top: vals(o.values?.top), all: vals(o.values?.all), tied: !!o.values?.tied, responses: num(o.values?.responses), heading: o.values?.heading === 'Our Affirmed Values' ? 'Our Affirmed Values' : 'Our Common Values' },
+    aspirations: arr(o.aspirations).slice(0, 120).map(a => ({ name: str(a?.name, 60), text: str(a?.text, 400) })), paths: Object.fromEntries(Object.keys(PATHS).map(k => [k, num(o.paths?.[k])])),
+    suggestions: arr(o.suggestions).filter(a => Object.hasOwn(PATHS, a?.path ?? '')).slice(0, 120).map(a => ({ name: str(a.name, 60), path: a.path, text: str(a.text, 400) })),
+    synthesis: { text: Object.fromEntries(SYNTH.map(k => [k, str(o.synthesis?.text?.[k], 400)])), by: Object.fromEntries(SYNTH.map(k => [k, ['ai', 'edited', 'person'].includes(o.synthesis?.by?.[k]) ? o.synthesis.by[k] : ''])), drafting: false },
+    strengths: Object.fromEntries(Object.keys(POWERS).map(k => [k, arr(o.strengths?.[k]).slice(0, 100).map(n => str(n, 60))])), bridge: { planks: arr(o.bridge?.planks).filter(k => Object.hasOwn(POWERS, k)).slice(0, 100), total: num(o.bridge?.total), complete: !!o.bridge?.complete }, encouragements: num(o.encouragements), notes: str(o.notes, 4000) };
+}
+function start(text = '') {
+  const f = h('input', { type: 'file', accept: '.json,application/json', id: 'file', class: 'field', onchange: async () => { try { const o = JSON.parse(await f.files[0].text()); d = tidy(o); edit(); if (o.paths?.empower) toast(`This canvas is from an earlier version. Its ${o.paths.empower} Empower choices are not shown.`); } catch { err.textContent = 'That file is not a saved Leadership Canvas. Choose the .json file you saved from the dashboard.'; } } }), err = h('p', { class: 'err', role: 'alert' }, text);
+  put(app, h('main', { class: 'landing' }, h('div', { class: 'panel door', style: 'width:min(520px,92vw)' }, h('h2', {}, 'Reopen a Leadership Canvas'), h('p', {}, 'Choose the editable copy you saved at the end of a quest. It opens in this browser only and is not uploaded.'), h('label', { class: 'lab', for: 'file' }, 'Saved canvas file (.json)'), f, err, h('a', { href: '/' }, 'Back to the start page'))));
+}
+const changed = () => { dirty = true; clearTimeout(timer); timer = setTimeout(paint, 250); };
+async function paint() { const c = await drawPoster(d, 1); c.className = 'poster'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'Preview of the Leadership Canvas'); const pv = $('.pv'), t = pv.scrollTop; put(pv, c); pv.scrollTop = t; }
+function edit() {
+  const inp = (label, get, set, area) => { const id = 'f' + Math.random().toString(36).slice(2); return h('div', {}, h('label', { class: 'lab', for: id }, label), h(area ? 'textarea' : 'input', { class: 'field', id, value: get(), oninput: e => { set(e.target.value); changed(); } })); };
+  const vals = h('div', { class: 'chips' }), asp = h('div', { class: 'stack' });
+  const drawVals = () => put(vals, VALUES.map(v => { const i = d.values.top.findIndex(q => q.name === v), c = d.values.all.find(q => q.name === v)?.count || 0; return h('button', { type: 'button', class: 'chip', 'aria-pressed': String(i >= 0), onclick: () => { if (i >= 0) d.values.top.splice(i, 1); else d.values.top.push({ name: v, count: c }); d.values.top.sort((a, b) => b.count - a.count); d.values.tied = false; drawVals(); changed(); } }, `${v} (${c})`); }));
+  const drawAsp = () => put(asp, d.aspirations.map((a, i) => h('div', { class: 'asp' }, h('input', { class: 'field', value: a.name, 'aria-label': `Name for aspiration ${i + 1}`, oninput: e => { a.name = e.target.value; changed(); } }), h('button', { type: 'button', class: 'btn quiet small', 'aria-label': `Remove aspiration ${i + 1}`, onclick: () => { d.aspirations.splice(i, 1); drawAsp(); changed(); } }, 'Remove'), h('textarea', { class: 'field', value: a.text, 'aria-label': `Aspiration ${i + 1}`, maxLength: 400, oninput: e => { a.text = e.target.value; changed(); } }))));
+  const sug = h('div', { class: 'stack' }), drawSug = () => put(sug, d.suggestions.length ? d.suggestions.map((a, i) => h('div', { class: 'asp' }, h('input', { class: 'field', value: a.name, 'aria-label': `Name for suggestion ${i + 1}`, oninput: e => { a.name = e.target.value; changed(); } }), h('button', { type: 'button', class: 'btn quiet small', 'aria-label': `Remove suggestion ${i + 1}`, onclick: () => { d.suggestions.splice(i, 1); drawSug(); changed(); } }, 'Remove'), h('p', { class: 'note', style: 'grid-column:1/-1' }, `${PATHS[a.path].icon} ${PATHS[a.path].starter}`), h('textarea', { class: 'field', value: a.text, 'aria-label': `Suggestion ${i + 1}`, maxLength: 400, oninput: e => { a.text = e.target.value; changed(); } }))) : h('p', { class: 'note' }, 'No suggestions in this canvas.'));
+  drawVals(); drawAsp(); drawSug();
+  put(app, h('div', { class: 'edit' }, h('form', { onsubmit: e => e.preventDefault() }, h('h1', {}, 'Edit our Leadership Canvas'), h('p', { class: 'note' }, 'Changes show in the preview. Save an editable copy when you finish, so you can come back to it.'),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn jade small', onclick: () => { download(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }), `Leadership Canvas editable ${new Date().toISOString().slice(0, 10)}.json`); dirty = false; } }, 'Save editable copy'), h('button', { type: 'button', class: 'btn small', onclick: async () => { const c = await drawPoster(d, 2); c.toBlob(b => download(b, 'Leadership Canvas.png'), 'image/png'); } }, 'Download PNG'), h('button', { type: 'button', class: 'btn small', onclick: async () => { const c = await drawPoster(d, 1.6, { full: true }); c.toBlob(b => download(b, 'Leadership Canvas with responses.png'), 'image/png'); } }, 'PNG with all responses')),
+    h('fieldset', {}, h('legend', {}, 'Our journey since'), h('p', { class: 'note' }, 'Add decisions, milestones or next steps. They appear near the end of the canvas.'), inp('Committee notes', () => d.notes, v => { d.notes = v; }, true)),
+    h('fieldset', {}, h('legend', {}, 'Title'), inp('Title', () => d.title, v => { d.title = v; }), inp('Committee', () => d.committee, v => { d.committee = v; }), inp('Tagline', () => d.tagline, v => { d.tagline = v; })),
+    h('fieldset', {}, h('legend', {}, 'Values'), h('p', { class: 'note' }, 'The number is how many people chose each value during the quest.'), vals, h('label', { class: 'row', style: 'flex-wrap:nowrap;gap:8px' }, h('input', { type: 'checkbox', checked: d.values.heading === 'Our Affirmed Values', onchange: e => { d.values.heading = e.target.checked ? 'Our Affirmed Values' : 'Our Common Values'; changed(); } }), 'Our committee has discussed and affirmed these values')),
+    h('fieldset', {}, h('legend', {}, 'Summary'), h('p', { class: 'note' }, 'Leave one empty to show the original responses in its place.'), SYNTH.map(k => inp(k === 'vision' ? '⛰️ Our Aspirations' : `${PATHS[k].icon} ${PATHS[k].name}`, () => d.synthesis.text[k], v => { d.synthesis.text[k] = v; d.synthesis.by[k] = ['ai', 'edited'].includes(d.synthesis.by[k]) ? 'edited' : 'person'; }, true))),
+    h('fieldset', {}, h('legend', {}, 'Suggestions'), sug),
+    h('fieldset', {}, h('legend', {}, 'Aspirations'), asp, h('button', { type: 'button', class: 'btn quiet small', style: 'justify-self:start', onclick: () => { d.aspirations.push({ name: '', text: '' }); drawAsp(); changed(); } }, 'Add an aspiration'))),
+    h('div', { class: 'pv' })));
+  paint();
+}
+addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
+if (new URLSearchParams(location.search).get('from') === 'quest' && load('zlq-canvas')) { try { d = tidy(JSON.parse(load('zlq-canvas'))); edit(); } catch { start(); } save('zlq-canvas', null); history.replaceState(null, '', '/canvas'); } else start();

@@ -1,0 +1,17 @@
+# Render blueprint: one web service serves the site and the real-time multiplayer connection.
+services:
+  - type: web
+    name: zhonghua-leadership-quest
+    runtime: node
+    region: singapore
+    plan: free            # change to "starter" for a session you cannot afford to have interrupted
+    numInstances: 1       # must stay at 1: rooms live in this server's memory
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+# Optional, added later under Environment in Render: FACILITATOR_PIN, ANTHROPIC_API_KEY (see docs/DEPLOY.md)
