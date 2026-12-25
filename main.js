@@ -5,7 +5,7 @@ import { avatarCanvas } from './avatar.js';
 import { Village } from './village.js';
 import { Net } from './net.js';
 import { drawPoster } from './poster.js';
-import { buildVillage, canvas } from './art.js';
+import { buildVillage, canvas, bridgeSlots, bridgeFrame, drawPlank, drawFire } from './art.js';
 import { originals } from './originals.js';
 
 const app = $('#app'), EMO = { wave: 'Wave', cheer: 'Cheer', five: 'High-five', smile: 'Smile', heart: 'Heart', clap: 'Clap' };
@@ -21,6 +21,18 @@ function backdrop() {
   const paint = () => { if (!c.isConnected) return removeEventListener('resize', paint); const S = Math.max(1, Math.round(innerWidth / 690)), w = c.width = Math.ceil(innerWidth / S), hh = c.height = Math.ceil(innerHeight / S), ox = Math.round(35 * 16 - w / 2), oy = 0, x = c.getContext('2d'); c.style.imageRendering = 'pixelated'; x.translate(-Math.max(0, ox), -oy); x.drawImage(v.ground, 0, 0); for (const i of v.items) if (!['sign', 'board', 'telescope'].includes(i.p.t) && i.y < hh + 20) x.drawImage(i.img, i.x, i.y); for (const i of v.items) if (i.p.t === 'lamp') { const g = x.createRadialGradient(i.x + 8, i.y + 9, 0, i.x + 8, i.y + 9, 40); g.addColorStop(0, 'rgba(255,205,110,.5)'); g.addColorStop(1, 'rgba(255,205,110,0)'); x.fillStyle = g; x.fillRect(i.x - 40, i.y - 40, 96, 96); } };
   requestAnimationFrame(paint); addEventListener('resize', paint); return c;
 }
+/** The game's own village, seen from above, with each area named. */
+function villageMap() {
+  const v = buildVillage(), c = h('canvas', { width: 1120, height: 864, class: 'px', 'aria-hidden': true }), x = c.getContext('2d');
+  x.drawImage(v.ground, 0, 0); bridgeSlots(6).forEach((r, i) => { const p = Object.values(POWERS)[i]; drawPlank(x, r, p.color, p.dark); }); bridgeFrame(x);
+  for (const i of v.items) if (!['sign', 'path'].includes(i.p.t)) { x.drawImage(i.img, i.x, i.y); if (i.p.t === 'fire') drawFire(x, i.x + 18, i.y + 10, 1); }
+  const g = x.createLinearGradient(0, 610, 0, 730); g.addColorStop(0, 'rgba(28,34,84,0)'); g.addColorStop(1, 'rgba(28,34,84,.42)'); x.fillStyle = g; x.fillRect(0, 610, 1120, 254);
+  for (const [lx, ly, r] of [[35, 47.4, 130], ...v.items.filter(i => i.p.t === 'lamp').map(i => [i.p.x, i.p.y - 1.6, 46])]) { const q = x.createRadialGradient(lx * 16, ly * 16, 0, lx * 16, ly * 16, r); q.addColorStop(0, 'rgba(255,196,96,.55)'); q.addColorStop(1, 'rgba(255,196,96,0)'); x.fillStyle = q; x.fillRect(lx * 16 - r, ly * 16 - r, 2 * r, 2 * r); }
+  const tag = (px, py, name, line, cls = '', style = '') => h('li', { class: 'spot ' + cls, style: `left:${px / 70 * 100}%;top:${py / 54 * 100}%;${style}` }, h('b', {}, name), line ? h('span', {}, line) : null);
+  const at = [null, [11.5, 26], [29, 10], [52.6, 23], [35, 35.4], [35, 50.2]], mid = { experiment: 9, rethink: 18, enhance: 28.6 };
+  return h('figure', { class: 'map' }, h('figcaption', {}, h('b', {}, 'The Leadership Village'), h('span', {}, 'Five practices, one team')), h('div', { class: 'land' }, c,
+    h('ul', {}, tag(35, 25.4, 'Village Plaza', 'Leaders Growing Leaders', 'mid'), [1, 2, 3, 4, 5].map(i => tag(...at[i], MISSIONS[i].area, MISSIONS[i].practice)), Object.entries(PATHS).map(([k, p]) => tag(62.5, mid[k], p.name, '', 'path', `background:${p.color}`)))));
+}
 function landing(message = '', code = '') {
   document.title = TITLE;
   const input = h('input', { class: 'field codebox', id: 'code', inputMode: 'numeric', autocomplete: 'off', maxLength: 6, value: code, 'aria-describedby': 'codeerr', placeholder: '000000', oninput: () => { input.value = input.value.replace(/\D/g, '').slice(0, 6); err.textContent = ''; } });
@@ -29,12 +41,15 @@ function landing(message = '', code = '') {
     e.preventDefault(); const c = input.value; if (c.length !== 6) { err.textContent = 'Enter all six digits of the room code.'; return input.focus(); }
     openRoom(c, err);
   };
-  put(app, backdrop(), h('main', { class: 'landing' },
-    h('div', { class: 'titleboard' }, h('h1', {}, TITLE), h('p', {}, TAGLINE)),
-    h('div', { class: 'doors' },
-      h('form', { class: 'panel door', onsubmit: join, novalidate: true }, h('h2', {}, 'Join a Quest'), h('div', {}, h('label', { class: 'lab', for: 'code' }, 'Room code from your facilitator'), input), h('button', { class: 'btn jade' }, 'Join this room'), err),
-      h('section', { class: 'panel door host' }, h('h2', {}, 'Host a Quest'), h('p', {}, 'Open a new room, share its code, and guide your team through the five areas at your own pace.'), h('a', { class: 'btn', href: '/host?new=1' }, 'Host a new room'))),
-    h('p', { class: 'foot' }, 'Leaders Growing Leaders. Lead by serving. Serve by leading.')));
+  const doors = h('div', { class: 'row doors' }), show = asking => {
+    put(doors, asking ? h('form', { class: 'joinform', onsubmit: join, novalidate: true }, h('label', { class: 'lab', for: 'code' }, 'Room code from your facilitator'), h('div', { class: 'row' }, input, h('button', { class: 'go primary' }, 'Join this room')), err, h('button', { type: 'button', class: 'linkish', onclick: () => { err.textContent = ''; show(false); } }, 'Back'))
+      : [h('a', { class: 'go primary', href: '/host?new=1' }, 'Host a Quest'), h('button', { class: 'go', onclick: () => { show(true); input.focus(); } }, 'Join a Quest')]);
+  };
+  show(!!(message || code));
+  put(app, h('main', { class: 'front' }, h('section', { class: 'intro' },
+    h('p', { class: 'brand' }, TITLE), h('h1', {}, 'Different strengths. ', h('em', {}, 'Shared purpose.')),
+    h('p', { class: 'lead' }, 'Step into a shared village, discover what makes your team unique, and build something together.'), h('p', { class: 'motto' }, 'Leaders Growing Leaders. Serve by leading.'), doors,
+    h('a', { class: 'saved', href: '/canvas' }, 'Open a saved Leadership Canvas')), villageMap()));
 }
 async function openRoom(code, err) {
   let r, j; try { r = await fetch('/api/rooms/' + code); j = await r.json(); } catch { err.textContent = 'We could not reach the server. Check your connection and try again.'; return; }
@@ -190,7 +205,7 @@ const done = st => S.progress[st - 1]?.done.includes(me.id);
 const head = st => [h('div', {}, h('h2', {}, MISSIONS[st].activity), h('p', { class: 'prac' }, `${MISSIONS[st].practice}: ${MISSIONS[st].commitment}`))];
 const take = st => h('p', { class: 'take' }, MISSIONS[st].takeaway);
 
-function lobbyPanel(p) { return [h('h2', {}, `Welcome, ${p.name}`), h('p', {}, 'Your facilitator will start the quest when everyone is ready. Until then, explore the plaza.'), h('ul', { style: 'margin:0;padding-left:20px' }, h('li', {}, `${small.matches ? 'Tap' : 'Click'} a colleague to see who they are.`), h('li', {}, small.matches ? 'Tap 👋 to wave, cheer or high-five.' : 'Use the buttons below to wave, cheer or high-five.')), h('p', { class: 'note' }, 'Leaders Growing Leaders. Lead by serving. Serve by leading.')]; }
+function lobbyPanel(p) { return [h('h2', {}, `Welcome, ${p.name}`), h('p', {}, 'Your facilitator will start the quest when everyone is ready. Until then, explore the plaza.'), h('ul', { style: 'margin:0;padding-left:20px' }, h('li', {}, `${small.matches ? 'Tap' : 'Click'} a colleague to see who they are.`), h('li', {}, small.matches ? 'Tap 👋 to wave, cheer or high-five.' : 'Use the buttons below to wave, cheer or high-five.')), h('p', { class: 'note' }, 'Leaders Growing Leaders. Serve by leading.')]; }
 function travelPanel() {
   const st = S.stage, m = MISSIONS[st];
   return [h('h2', {}, `${m.icon} ${m.area} is open`), done(st) ? h('p', { class: 'ok' }, 'You have finished this one. Wander back whenever you like.') : h('p', {}, 'Follow the golden trail, or let your avatar find the way.'), h('button', { class: 'btn jade', 'data-f': 'go', onclick: () => V.goZone(st) }, 'Walk me there'), done(st) ? take(st) : null];
